@@ -1,0 +1,1439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Preview - Flipbook</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Adobe Caslon Pro', 'Garamond', 'Baskerville', 'Georgia', serif;
+            background: #000000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+            touch-action: pan-y pinch-zoom;
+        }
+
+        .flipbook-container {
+            position: relative;
+            width: 80vw;
+            height: 51vw;
+            max-height: min(574px, 100vh);
+            max-width: min(900px, 177.78vh);
+            background: #000000;
+            background-size: cover;
+            background-position: center 25%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 0;
+            touch-action: pan-y;
+        }
+
+        .book {
+            position: relative;
+            width: 55%;
+            height: 0;
+            padding-bottom: 44.92%; /* (980/1200) * 55% for two 600x980 pages */
+            perspective: 2500px;
+            margin: 0 auto;
+        }
+
+        .book > * {
+            position: absolute;
+        }
+
+
+
+        /* "See for yourself" image on left side when book is closed */
+        .see-for-yourself {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 22.5%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 1;
+            transition: opacity 0.3s ease-in-out;
+            pointer-events: none;
+            z-index: 60;
+        }
+
+        .see-for-yourself.hidden {
+            opacity: 0;
+        }
+
+        .see-for-yourself img {
+            max-width: 250%;
+            max-height: 90%;
+            object-fit: contain;
+        }
+
+        /* Page 38 - Static right page (underneath the flipping pages) */
+        .page-6 {
+            position: absolute;
+            width: 50%;
+            height: 100%;
+            background: #000000;
+            right: 0;
+            box-shadow: inset 10px 0 15px -10px rgba(0, 0, 0, 0.3);
+            transform: translateZ(0);
+            overflow: hidden;
+            z-index: -100;
+        }
+
+        /* Flipping pages that start on the right */
+        .flipping-page {
+            position: absolute;
+            width: 50%;
+            height: 100%;
+            right: 0;
+            transform-style: preserve-3d;
+            transform-origin: left center;
+            transition: transform 0.9s ease-in-out;
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        .cover {
+            z-index: 20;
+        }
+
+        #flippingPage1 {
+            z-index: 15;
+        }
+
+        #flippingPage2 {
+            z-index: 9;
+            opacity: 0;
+            transition: transform 0.9s ease-in-out, opacity 0.3s ease-in-out;
+        }
+
+        #flippingPage2.visible {
+            opacity: 1;
+        }
+
+        #flippingPage3 {
+            z-index: 8;
+            opacity: 0;
+            transition: transform 0.9s ease-in-out, opacity 0.3s ease-in-out;
+        }
+
+        #flippingPage3.visible {
+            opacity: 1;
+        }
+
+        #flippingPage4 {
+            z-index: 7;
+            opacity: 0;
+            transition: transform 0.9s ease-in-out, opacity 0.3s ease-in-out;
+        }
+
+        #flippingPage4.visible {
+            opacity: 1;
+        }
+
+        #flippingPage5 {
+            z-index: 6;
+            opacity: 0;
+            transition: transform 0.9s ease-in-out, opacity 0.3s ease-in-out;
+        }
+
+        #flippingPage5.visible {
+            opacity: 1;
+        }
+
+        #flippingPage6 {
+            z-index: 5;
+            opacity: 0;
+            transition: transform 0.9s ease-in-out, opacity 0.3s ease-in-out;
+        }
+
+        #flippingPage6.visible {
+            opacity: 1;
+        }
+
+        #flippingPage7 {
+            z-index: 4;
+            opacity: 0;
+            transition: transform 0.9s ease-in-out, opacity 0.3s ease-in-out;
+        }
+
+        #flippingPage7.visible {
+            opacity: 1;
+        }
+
+        #flippingPage8 {
+            z-index: 3;
+            opacity: 0;
+            transition: transform 0.9s ease-in-out, opacity 0.3s ease-in-out;
+        }
+
+        #flippingPage8.visible {
+            opacity: 1;
+        }
+
+        #flippingPage9 {
+            z-index: 2;
+            opacity: 0;
+            transition: transform 0.9s ease-in-out, opacity 0.3s ease-in-out;
+        }
+
+        #flippingPage9.visible {
+            opacity: 1;
+        }
+
+        #flippingPage10 {
+            z-index: 1;
+            opacity: 0;
+            transition: transform 0.9s ease-in-out, opacity 0.3s ease-in-out;
+        }
+
+        #flippingPage10.visible {
+            opacity: 1;
+        }
+
+        #flippingPage11 {
+            z-index: 0;
+            opacity: 0;
+            transition: transform 0.9s ease-in-out, opacity 0.3s ease-in-out;
+        }
+
+        #flippingPage11.visible {
+            opacity: 1;
+        }
+
+        #flippingPage12 {
+            z-index: -1;
+            opacity: 0;
+            transition: transform 0.9s ease-in-out, opacity 0.3s ease-in-out;
+        }
+
+        #flippingPage12.visible {
+            opacity: 1;
+        }
+
+        #flippingPage13 {
+            z-index: -2;
+            opacity: 0;
+            transition: transform 0.9s ease-in-out, opacity 0.3s ease-in-out;
+        }
+
+        #flippingPage13.visible {
+            opacity: 1;
+        }
+
+        #flippingPage14 {
+            z-index: -3;
+            opacity: 0;
+            transition: transform 0.9s ease-in-out, opacity 0.3s ease-in-out;
+        }
+
+        #flippingPage14.visible {
+            opacity: 1;
+        }
+
+        #flippingPage15 {
+            z-index: -4;
+            opacity: 0;
+            transition: transform 0.9s ease-in-out, opacity 0.3s ease-in-out;
+        }
+
+        #flippingPage15.visible {
+            opacity: 1;
+        }
+
+        #flippingPage16 {
+            z-index: -5;
+            opacity: 0;
+            transition: transform 0.9s ease-in-out, opacity 0.3s ease-in-out;
+        }
+
+        #flippingPage16.visible {
+            opacity: 1;
+        }
+
+        #flippingPage17 {
+            z-index: -6;
+            opacity: 0;
+            transition: transform 0.9s ease-in-out, opacity 0.3s ease-in-out;
+        }
+
+        #flippingPage17.visible {
+            opacity: 1;
+        }
+
+        #flippingPage18 {
+            z-index: -7;
+            opacity: 0;
+            transition: transform 0.9s ease-in-out, opacity 0.3s ease-in-out;
+        }
+
+        #flippingPage18.visible {
+            opacity: 1;
+        }
+
+        .flipping-page.flipped {
+            transform: rotateY(-180deg);
+        }
+
+        /* Front and back of the flipping page */
+        .page-front,
+        .page-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: #000000;
+            backface-visibility: hidden;
+            transform: translateZ(0);
+            overflow: hidden;
+        }
+
+        .page-front {
+            box-shadow: inset 10px 0 15px -10px rgba(0, 0, 0, 0.3);
+        }
+
+        .page-back {
+            transform: rotateY(180deg);
+            box-shadow: inset -10px 0 15px -10px rgba(0, 0, 0, 0.3);
+        }
+
+        .page-content {
+            padding: 8% 6%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .page-content img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .page-content h2 {
+            font-size: max(2vw, 16px);
+            margin-bottom: 1vw;
+            color: #333;
+        }
+
+        .page-content p {
+            font-size: max(1vw, 12px);
+            line-height: 1.8;
+            color: #555;
+            text-align: justify;
+        }
+
+        .page-number {
+            position: absolute;
+            bottom: 5%;
+            font-size: max(1vw, 10px);
+            color: #999;
+            font-weight: bold;
+        }
+
+        .page-1 .page-number,
+        .page-back .page-number {
+            left: 6%;
+        }
+
+        .page-front .page-number,
+        .page-4 .page-number {
+            right: 6%;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin-top: 1.5%;
+            width: 100%;
+        }
+
+        button {
+            padding: 0;
+            width: 50px;
+            height: 50px;
+            background: transparent;
+            border: none;
+            border-radius: 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        button img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        button:hover:not(:disabled) {
+            transform: scale(1.1);
+        }
+
+        button:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        /* Mobile layout - preserve full view without cropping */
+        @media (max-width: 768px) {
+            .flipbook-container {
+                width: 95vw;
+                height: 70vw;
+                max-height: 100vh;
+                transform: scale(1.3);
+            }
+            
+            .controls {
+                margin-top: 2%;
+            }
+            
+            button {
+                width: 38px;
+                height: 38px;
+            }
+        }
+
+    </style>
+</head>
+<body>
+    <div class="flipbook-container">
+        <div class="book">
+
+            <!-- "See for yourself" image - visible when book is closed -->
+            <div class="see-for-yourself" id="seeForYourself">
+                <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-see-for-yourself.png?v=1763589713" alt="See for yourself">
+            </div>
+            
+            <!-- Page 38 - Static right page (underneath) -->
+            <div class="page-6">
+                <div class="page-content" style="padding: 0;">
+                    <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-38.jpg?v=1763580017" alt="Page 38">
+                </div>
+            </div>
+
+            <!-- Flipping page: Page 2 (front) and Page 3 (back) -->
+            <div class="flipping-page" id="flippingPage1">
+                <div class="page-front">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-2.jpg?v=1763579778" alt="Page 2">
+                    </div>
+                </div>
+                <div class="page-back">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-3.jpg?v=1763579778" alt="Page 3">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flipping page: Page 4 (front) and Page 5 (back) -->
+            <div class="flipping-page" id="flippingPage2">
+                <div class="page-front">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-4.jpg?v=1763579778" alt="Page 4">
+                    </div>
+                </div>
+                <div class="page-back">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-5.jpg?v=1763579778" alt="Page 5">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flipping page: Page 6 (front) and Page 7 (back) -->
+            <div class="flipping-page" id="flippingPage3">
+                <div class="page-front">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-6.jpg?v=1763579778" alt="Page 6">
+                    </div>
+                </div>
+                <div class="page-back">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-7.jpg?v=1763580016" alt="Page 7">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flipping page: Page 8 (front) and Page 9 (back) -->
+            <div class="flipping-page" id="flippingPage4">
+                <div class="page-front">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-8.jpg?v=1763580017" alt="Page 8">
+                    </div>
+                </div>
+                <div class="page-back">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-9.jpg?v=1763580017" alt="Page 9">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flipping page: Page 10 (front) and Page 11 (back) -->
+            <div class="flipping-page" id="flippingPage5">
+                <div class="page-front">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-10.jpg?v=1763580017" alt="Page 10">
+                    </div>
+                </div>
+                <div class="page-back">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-11.jpg?v=1763580017" alt="Page 11">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flipping page: Page 12 (front) and Page 13 (back) -->
+            <div class="flipping-page" id="flippingPage6">
+                <div class="page-front">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-12.jpg?v=1763580017" alt="Page 12">
+                    </div>
+                </div>
+                <div class="page-back">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-13.jpg?v=1763580017" alt="Page 13">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flipping page: Page 14 (front) and Page 15 (back) -->
+            <div class="flipping-page" id="flippingPage7">
+                <div class="page-front">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-14.jpg?v=1763580017" alt="Page 14">
+                    </div>
+                </div>
+                <div class="page-back">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-15.jpg?v=1763580016" alt="Page 15">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flipping page: Page 16 (front) and Page 17 (back) -->
+            <div class="flipping-page" id="flippingPage8">
+                <div class="page-front">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-16.jpg?v=1763580017" alt="Page 16">
+                    </div>
+                </div>
+                <div class="page-back">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-17.jpg?v=1763580015" alt="Page 17">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flipping page: Page 18 (front) and Page 19 (back) -->
+            <div class="flipping-page" id="flippingPage9">
+                <div class="page-front">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-18.jpg?v=1763580017" alt="Page 18">
+                    </div>
+                </div>
+                <div class="page-back">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-19.jpg?v=1763580017" alt="Page 19">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flipping page: Page 20 (front) and Page 21 (back) -->
+            <div class="flipping-page" id="flippingPage10">
+                <div class="page-front">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-20.jpg?v=1763580017" alt="Page 20">
+                    </div>
+                </div>
+                <div class="page-back">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-21.jpg?v=1763580017" alt="Page 21">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flipping page: Page 22 (front) and Page 23 (back) -->
+            <div class="flipping-page" id="flippingPage11">
+                <div class="page-front">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-22.jpg?v=1763580017" alt="Page 22">
+                    </div>
+                </div>
+                <div class="page-back">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-23.jpg?v=1763580016" alt="Page 23">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flipping page: Page 24 (front) and Page 25 (back) -->
+            <div class="flipping-page" id="flippingPage12">
+                <div class="page-front">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-24.jpg?v=1763580016" alt="Page 24">
+                    </div>
+                </div>
+                <div class="page-back">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-25.jpg?v=1763580017" alt="Page 25">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flipping page: Page 26 (front) and Page 27 (back) -->
+            <div class="flipping-page" id="flippingPage13">
+                <div class="page-front">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-26.jpg?v=1763580018" alt="Page 26">
+                    </div>
+                </div>
+                <div class="page-back">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-27.jpg?v=1763580017" alt="Page 27">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flipping page: Page 28 (front) and Page 29 (back) -->
+            <div class="flipping-page" id="flippingPage14">
+                <div class="page-front">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-28.jpg?v=1763580017" alt="Page 28">
+                    </div>
+                </div>
+                <div class="page-back">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-29.jpg?v=1763580017" alt="Page 29">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flipping page: Page 30 (front) and Page 31 (back) -->
+            <div class="flipping-page" id="flippingPage15">
+                <div class="page-front">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-30.jpg?v=1763580017" alt="Page 30">
+                    </div>
+                </div>
+                <div class="page-back">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-31.jpg?v=1763580017" alt="Page 31">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flipping page: Page 32 (front) and Page 33 (back) -->
+            <div class="flipping-page" id="flippingPage16">
+                <div class="page-front">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-32.jpg?v=1763580017" alt="Page 32">
+                    </div>
+                </div>
+                <div class="page-back">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-33.jpg?v=1763580015" alt="Page 33">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flipping page: Page 34 (front) and Page 35 (back) -->
+            <div class="flipping-page" id="flippingPage17">
+                <div class="page-front">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-34.jpg?v=1763580016" alt="Page 34">
+                    </div>
+                </div>
+                <div class="page-back">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-35.jpg?v=1763580017" alt="Page 35">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flipping page: Page 36 (front) and Page 37 (back) -->
+            <div class="flipping-page" id="flippingPage18">
+                <div class="page-front">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-36.jpg?v=1763580016" alt="Page 36">
+                    </div>
+                </div>
+                <div class="page-back">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-37.jpg?v=1763580017" alt="Page 37">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cover - sits on top initially -->
+            <div class="flipping-page cover" id="cover">
+                <div class="page-front">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-0.jpg?v=1763589651" alt="Cover">
+                    </div>
+                </div>
+                <div class="page-back">
+                    <div class="page-content" style="padding: 0;">
+                        <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-I-AM-1.jpg?v=1763579778" alt="Page 1">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button id="prevBtn" disabled>
+                <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-left-arrow.png?v=1763589713" alt="Previous">
+            </button>
+            <button id="nextBtn">
+                <img src="https://cdn.shopify.com/s/files/1/0695/2052/3509/files/Flipbook-right-arrow.png?v=1763589713" alt="Next">
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let coverFlipped = false;
+        let page1Flipped = false;
+        let page2Flipped = false;
+        let page3Flipped = false;
+        let page4Flipped = false;
+        let page5Flipped = false;
+        let page6Flipped = false;
+        let page7Flipped = false;
+        let page8Flipped = false;
+        let page9Flipped = false;
+        let page10Flipped = false;
+        let page11Flipped = false;
+        let page12Flipped = false;
+        let page13Flipped = false;
+        let page14Flipped = false;
+        let page15Flipped = false;
+        let page16Flipped = false;
+        let page17Flipped = false;
+        let page18Flipped = false;
+        const cover = document.getElementById('cover');
+        const flippingPage1 = document.getElementById('flippingPage1');
+        const flippingPage2 = document.getElementById('flippingPage2');
+        const flippingPage3 = document.getElementById('flippingPage3');
+        const flippingPage4 = document.getElementById('flippingPage4');
+        const flippingPage5 = document.getElementById('flippingPage5');
+        const flippingPage6 = document.getElementById('flippingPage6');
+        const flippingPage7 = document.getElementById('flippingPage7');
+        const flippingPage8 = document.getElementById('flippingPage8');
+        const flippingPage9 = document.getElementById('flippingPage9');
+        const flippingPage10 = document.getElementById('flippingPage10');
+        const flippingPage11 = document.getElementById('flippingPage11');
+        const flippingPage12 = document.getElementById('flippingPage12');
+        const flippingPage13 = document.getElementById('flippingPage13');
+        const flippingPage14 = document.getElementById('flippingPage14');
+        const flippingPage15 = document.getElementById('flippingPage15');
+        const flippingPage16 = document.getElementById('flippingPage16');
+        const flippingPage17 = document.getElementById('flippingPage17');
+        const flippingPage18 = document.getElementById('flippingPage18');
+        const nextBtn = document.getElementById('nextBtn');
+        const prevBtn = document.getElementById('prevBtn');
+        const seeForYourself = document.getElementById('seeForYourself');
+
+        function updateButtons() {
+            if (!coverFlipped) {
+                prevBtn.disabled = true;
+                nextBtn.disabled = false;
+                seeForYourself.classList.remove('hidden');
+            } else if (page17Flipped && !page18Flipped) {
+                prevBtn.disabled = false;
+                nextBtn.disabled = false;
+                seeForYourself.classList.add('hidden');
+            } else if (page18Flipped) {
+                prevBtn.disabled = false;
+                nextBtn.disabled = true;
+                seeForYourself.classList.add('hidden');
+            } else {
+                prevBtn.disabled = false;
+                nextBtn.disabled = false;
+                seeForYourself.classList.add('hidden');
+            }
+        }
+
+        nextBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (!coverFlipped) {
+                coverFlipped = true;
+                updateButtons();
+                cover.classList.add('flipped');
+            } else if (!page1Flipped) {
+                page1Flipped = true;
+                updateButtons();
+                flippingPage1.style.zIndex = '30';
+                flippingPage1.classList.add('flipped');
+                flippingPage2.classList.add('visible');
+            } else if (!page2Flipped) {
+                page2Flipped = true;
+                updateButtons();
+                flippingPage2.style.zIndex = '40';
+                flippingPage2.classList.add('flipped');
+                flippingPage3.classList.add('visible');
+            } else if (!page3Flipped) {
+                page3Flipped = true;
+                updateButtons();
+                flippingPage3.style.zIndex = '50';
+                flippingPage3.classList.add('flipped');
+                flippingPage4.classList.add('visible');
+            } else if (!page4Flipped) {
+                page4Flipped = true;
+                updateButtons();
+                flippingPage4.style.zIndex = '60';
+                flippingPage4.classList.add('flipped');
+                flippingPage5.classList.add('visible');
+            } else if (!page5Flipped) {
+                page5Flipped = true;
+                updateButtons();
+                flippingPage5.style.zIndex = '70';
+                flippingPage5.classList.add('flipped');
+                flippingPage6.classList.add('visible');
+            } else if (!page6Flipped) {
+                page6Flipped = true;
+                updateButtons();
+                flippingPage6.style.zIndex = '80';
+                flippingPage6.classList.add('flipped');
+                flippingPage7.classList.add('visible');
+            } else if (!page7Flipped) {
+                page7Flipped = true;
+                updateButtons();
+                flippingPage7.style.zIndex = '90';
+                flippingPage7.classList.add('flipped');
+                flippingPage8.classList.add('visible');
+            } else if (!page8Flipped) {
+                page8Flipped = true;
+                updateButtons();
+                flippingPage8.style.zIndex = '100';
+                flippingPage8.classList.add('flipped');
+                flippingPage9.classList.add('visible');
+            } else if (!page9Flipped) {
+                page9Flipped = true;
+                updateButtons();
+                flippingPage9.style.zIndex = '110';
+                flippingPage9.classList.add('flipped');
+                flippingPage10.classList.add('visible');
+            } else if (!page10Flipped) {
+                page10Flipped = true;
+                updateButtons();
+                flippingPage10.style.zIndex = '120';
+                flippingPage10.classList.add('flipped');
+                flippingPage11.classList.add('visible');
+            } else if (!page11Flipped) {
+                page11Flipped = true;
+                updateButtons();
+                flippingPage11.style.zIndex = '130';
+                flippingPage11.classList.add('flipped');
+                flippingPage12.classList.add('visible');
+            } else if (!page12Flipped) {
+                page12Flipped = true;
+                updateButtons();
+                flippingPage12.style.zIndex = '140';
+                flippingPage12.classList.add('flipped');
+                flippingPage13.classList.add('visible');
+            } else if (!page13Flipped) {
+                page13Flipped = true;
+                updateButtons();
+                flippingPage13.style.zIndex = '150';
+                flippingPage13.classList.add('flipped');
+                flippingPage14.classList.add('visible');
+            } else if (!page14Flipped) {
+                page14Flipped = true;
+                updateButtons();
+                flippingPage14.style.zIndex = '160';
+                flippingPage14.classList.add('flipped');
+                flippingPage15.classList.add('visible');
+            } else if (!page15Flipped) {
+                page15Flipped = true;
+                updateButtons();
+                flippingPage15.style.zIndex = '170';
+                flippingPage15.classList.add('flipped');
+                flippingPage16.classList.add('visible');
+            } else if (!page16Flipped) {
+                page16Flipped = true;
+                updateButtons();
+                flippingPage16.style.zIndex = '180';
+                flippingPage16.classList.add('flipped');
+                flippingPage17.classList.add('visible');
+            } else if (!page17Flipped) {
+                page17Flipped = true;
+                updateButtons();
+                flippingPage17.style.zIndex = '190';
+                flippingPage17.classList.add('flipped');
+                flippingPage18.classList.add('visible');
+            } else if (!page18Flipped) {
+                page18Flipped = true;
+                updateButtons();
+                flippingPage18.style.zIndex = '200';
+                flippingPage18.classList.add('flipped');
+            }
+        });
+
+        prevBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (page18Flipped) {
+                page18Flipped = false;
+                updateButtons();
+                flippingPage18.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage18.style.zIndex = '-7';
+                }, 900);
+            } else if (page17Flipped) {
+                page17Flipped = false;
+                updateButtons();
+                flippingPage17.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage17.style.zIndex = '-6';
+                    flippingPage18.classList.remove('visible');
+                }, 900);
+            } else if (page16Flipped) {
+                page16Flipped = false;
+                updateButtons();
+                flippingPage16.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage16.style.zIndex = '-5';
+                    flippingPage17.classList.remove('visible');
+                }, 900);
+            } else if (page15Flipped) {
+                page15Flipped = false;
+                updateButtons();
+                flippingPage15.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage15.style.zIndex = '-4';
+                    flippingPage16.classList.remove('visible');
+                }, 900);
+            } else if (page14Flipped) {
+                page14Flipped = false;
+                updateButtons();
+                flippingPage14.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage14.style.zIndex = '-3';
+                    flippingPage15.classList.remove('visible');
+                }, 900);
+            } else if (page13Flipped) {
+                page13Flipped = false;
+                updateButtons();
+                flippingPage13.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage13.style.zIndex = '-2';
+                    flippingPage14.classList.remove('visible');
+                }, 900);
+            } else if (page12Flipped) {
+                page12Flipped = false;
+                updateButtons();
+                flippingPage12.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage12.style.zIndex = '-1';
+                    flippingPage13.classList.remove('visible');
+                }, 900);
+            } else if (page11Flipped) {
+                page11Flipped = false;
+                updateButtons();
+                flippingPage11.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage11.style.zIndex = '0';
+                    flippingPage12.classList.remove('visible');
+                }, 900);
+            } else if (page10Flipped) {
+                page10Flipped = false;
+                updateButtons();
+                flippingPage10.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage10.style.zIndex = '1';
+                    flippingPage11.classList.remove('visible');
+                }, 900);
+            } else if (page9Flipped) {
+                page9Flipped = false;
+                updateButtons();
+                flippingPage9.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage9.style.zIndex = '2';
+                    flippingPage10.classList.remove('visible');
+                }, 900);
+            } else if (page8Flipped) {
+                page8Flipped = false;
+                updateButtons();
+                flippingPage8.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage8.style.zIndex = '3';
+                    flippingPage9.classList.remove('visible');
+                }, 900);
+            } else if (page7Flipped) {
+                page7Flipped = false;
+                updateButtons();
+                flippingPage7.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage7.style.zIndex = '4';
+                    flippingPage8.classList.remove('visible');
+                }, 900);
+            } else if (page6Flipped) {
+                page6Flipped = false;
+                updateButtons();
+                flippingPage6.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage6.style.zIndex = '5';
+                    flippingPage7.classList.remove('visible');
+                }, 900);
+            } else if (page5Flipped) {
+                page5Flipped = false;
+                updateButtons();
+                flippingPage5.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage5.style.zIndex = '6';
+                    flippingPage6.classList.remove('visible');
+                }, 900);
+            } else if (page4Flipped) {
+                page4Flipped = false;
+                updateButtons();
+                flippingPage4.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage4.style.zIndex = '7';
+                    flippingPage5.classList.remove('visible');
+                }, 900);
+            } else if (page3Flipped) {
+                page3Flipped = false;
+                updateButtons();
+                flippingPage3.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage3.style.zIndex = '8';
+                    flippingPage4.classList.remove('visible');
+                }, 900);
+            } else if (page2Flipped) {
+                page2Flipped = false;
+                updateButtons();
+                flippingPage2.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage2.style.zIndex = '9';
+                    flippingPage3.classList.remove('visible');
+                }, 900);
+            } else if (page1Flipped) {
+                page1Flipped = false;
+                updateButtons();
+                flippingPage1.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage1.style.zIndex = '15';
+                    flippingPage2.classList.remove('visible');
+                }, 900);
+            } else if (coverFlipped) {
+                coverFlipped = false;
+                updateButtons();
+                cover.classList.remove('flipped');
+            }
+        });
+
+        // Click on cover to open or close
+        cover.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (!coverFlipped) {
+                coverFlipped = true;
+                updateButtons();
+                cover.classList.add('flipped');
+            } else if (!page1Flipped) {
+                coverFlipped = false;
+                updateButtons();
+                cover.classList.remove('flipped');
+            }
+        });
+
+        // Click handlers for all flipping pages
+        flippingPage1.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (coverFlipped && !page1Flipped) {
+                page1Flipped = true;
+                updateButtons();
+                flippingPage1.style.zIndex = '30';
+                flippingPage1.classList.add('flipped');
+                flippingPage2.classList.add('visible');
+            } else if (page1Flipped && !page2Flipped) {
+                page1Flipped = false;
+                updateButtons();
+                flippingPage1.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage1.style.zIndex = '15';
+                    flippingPage2.classList.remove('visible');
+                }, 900);
+            }
+        });
+
+        flippingPage2.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (page1Flipped && !page2Flipped) {
+                page2Flipped = true;
+                updateButtons();
+                flippingPage2.style.zIndex = '40';
+                flippingPage2.classList.add('flipped');
+                flippingPage3.classList.add('visible');
+            } else if (page2Flipped && !page3Flipped) {
+                page2Flipped = false;
+                updateButtons();
+                flippingPage2.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage2.style.zIndex = '9';
+                    flippingPage3.classList.remove('visible');
+                }, 900);
+            }
+        });
+
+        flippingPage3.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (page2Flipped && !page3Flipped) {
+                page3Flipped = true;
+                updateButtons();
+                flippingPage3.style.zIndex = '50';
+                flippingPage3.classList.add('flipped');
+                flippingPage4.classList.add('visible');
+            } else if (page3Flipped && !page4Flipped) {
+                page3Flipped = false;
+                updateButtons();
+                flippingPage3.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage3.style.zIndex = '8';
+                    flippingPage4.classList.remove('visible');
+                }, 900);
+            }
+        });
+
+        flippingPage4.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (page3Flipped && !page4Flipped) {
+                page4Flipped = true;
+                updateButtons();
+                flippingPage4.style.zIndex = '60';
+                flippingPage4.classList.add('flipped');
+                flippingPage5.classList.add('visible');
+            } else if (page4Flipped && !page5Flipped) {
+                page4Flipped = false;
+                updateButtons();
+                flippingPage4.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage4.style.zIndex = '7';
+                    flippingPage5.classList.remove('visible');
+                }, 900);
+            }
+        });
+
+        flippingPage5.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (page4Flipped && !page5Flipped) {
+                page5Flipped = true;
+                updateButtons();
+                flippingPage5.style.zIndex = '70';
+                flippingPage5.classList.add('flipped');
+                flippingPage6.classList.add('visible');
+            } else if (page5Flipped && !page6Flipped) {
+                page5Flipped = false;
+                updateButtons();
+                flippingPage5.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage5.style.zIndex = '6';
+                    flippingPage6.classList.remove('visible');
+                }, 900);
+            }
+        });
+
+        flippingPage6.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (page5Flipped && !page6Flipped) {
+                page6Flipped = true;
+                updateButtons();
+                flippingPage6.style.zIndex = '80';
+                flippingPage6.classList.add('flipped');
+                flippingPage7.classList.add('visible');
+            } else if (page6Flipped && !page7Flipped) {
+                page6Flipped = false;
+                updateButtons();
+                flippingPage6.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage6.style.zIndex = '5';
+                    flippingPage7.classList.remove('visible');
+                }, 900);
+            }
+        });
+
+        flippingPage7.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (page6Flipped && !page7Flipped) {
+                page7Flipped = true;
+                updateButtons();
+                flippingPage7.style.zIndex = '90';
+                flippingPage7.classList.add('flipped');
+                flippingPage8.classList.add('visible');
+            } else if (page7Flipped && !page8Flipped) {
+                page7Flipped = false;
+                updateButtons();
+                flippingPage7.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage7.style.zIndex = '4';
+                    flippingPage8.classList.remove('visible');
+                }, 900);
+            }
+        });
+
+        flippingPage8.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (page7Flipped && !page8Flipped) {
+                page8Flipped = true;
+                updateButtons();
+                flippingPage8.style.zIndex = '100';
+                flippingPage8.classList.add('flipped');
+                flippingPage9.classList.add('visible');
+            } else if (page8Flipped && !page9Flipped) {
+                page8Flipped = false;
+                updateButtons();
+                flippingPage8.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage8.style.zIndex = '3';
+                    flippingPage9.classList.remove('visible');
+                }, 900);
+            }
+        });
+
+        flippingPage9.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (page8Flipped && !page9Flipped) {
+                page9Flipped = true;
+                updateButtons();
+                flippingPage9.style.zIndex = '110';
+                flippingPage9.classList.add('flipped');
+                flippingPage10.classList.add('visible');
+            } else if (page9Flipped && !page10Flipped) {
+                page9Flipped = false;
+                updateButtons();
+                flippingPage9.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage9.style.zIndex = '2';
+                    flippingPage10.classList.remove('visible');
+                }, 900);
+            }
+        });
+
+        flippingPage10.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (page9Flipped && !page10Flipped) {
+                page10Flipped = true;
+                updateButtons();
+                flippingPage10.style.zIndex = '120';
+                flippingPage10.classList.add('flipped');
+                flippingPage11.classList.add('visible');
+            } else if (page10Flipped && !page11Flipped) {
+                page10Flipped = false;
+                updateButtons();
+                flippingPage10.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage10.style.zIndex = '1';
+                    flippingPage11.classList.remove('visible');
+                }, 900);
+            }
+        });
+
+        flippingPage11.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (page10Flipped && !page11Flipped) {
+                page11Flipped = true;
+                updateButtons();
+                flippingPage11.style.zIndex = '130';
+                flippingPage11.classList.add('flipped');
+                flippingPage12.classList.add('visible');
+            } else if (page11Flipped && !page12Flipped) {
+                page11Flipped = false;
+                updateButtons();
+                flippingPage11.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage11.style.zIndex = '0';
+                    flippingPage12.classList.remove('visible');
+                }, 900);
+            }
+        });
+
+        flippingPage12.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (page11Flipped && !page12Flipped) {
+                page12Flipped = true;
+                updateButtons();
+                flippingPage12.style.zIndex = '140';
+                flippingPage12.classList.add('flipped');
+                flippingPage13.classList.add('visible');
+            } else if (page12Flipped && !page13Flipped) {
+                page12Flipped = false;
+                updateButtons();
+                flippingPage12.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage12.style.zIndex = '-1';
+                    flippingPage13.classList.remove('visible');
+                }, 900);
+            }
+        });
+
+        flippingPage13.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (page12Flipped && !page13Flipped) {
+                page13Flipped = true;
+                updateButtons();
+                flippingPage13.style.zIndex = '150';
+                flippingPage13.classList.add('flipped');
+                flippingPage14.classList.add('visible');
+            } else if (page13Flipped && !page14Flipped) {
+                page13Flipped = false;
+                updateButtons();
+                flippingPage13.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage13.style.zIndex = '-2';
+                    flippingPage14.classList.remove('visible');
+                }, 900);
+            }
+        });
+
+        flippingPage14.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (page13Flipped && !page14Flipped) {
+                page14Flipped = true;
+                updateButtons();
+                flippingPage14.style.zIndex = '160';
+                flippingPage14.classList.add('flipped');
+                flippingPage15.classList.add('visible');
+            } else if (page14Flipped && !page15Flipped) {
+                page14Flipped = false;
+                updateButtons();
+                flippingPage14.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage14.style.zIndex = '-3';
+                    flippingPage15.classList.remove('visible');
+                }, 900);
+            }
+        });
+
+        flippingPage15.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (page14Flipped && !page15Flipped) {
+                page15Flipped = true;
+                updateButtons();
+                flippingPage15.style.zIndex = '170';
+                flippingPage15.classList.add('flipped');
+                flippingPage16.classList.add('visible');
+            } else if (page15Flipped && !page16Flipped) {
+                page15Flipped = false;
+                updateButtons();
+                flippingPage15.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage15.style.zIndex = '-4';
+                    flippingPage16.classList.remove('visible');
+                }, 900);
+            }
+        });
+
+        flippingPage16.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (page15Flipped && !page16Flipped) {
+                page16Flipped = true;
+                updateButtons();
+                flippingPage16.style.zIndex = '180';
+                flippingPage16.classList.add('flipped');
+                flippingPage17.classList.add('visible');
+            } else if (page16Flipped && !page17Flipped) {
+                page16Flipped = false;
+                updateButtons();
+                flippingPage16.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage16.style.zIndex = '-5';
+                    flippingPage17.classList.remove('visible');
+                }, 900);
+            }
+        });
+
+        flippingPage17.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (page16Flipped && !page17Flipped) {
+                page17Flipped = true;
+                updateButtons();
+                flippingPage17.style.zIndex = '190';
+                flippingPage17.classList.add('flipped');
+                flippingPage18.classList.add('visible');
+            } else if (page17Flipped && !page18Flipped) {
+                page17Flipped = false;
+                updateButtons();
+                flippingPage17.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage17.style.zIndex = '-6';
+                    flippingPage18.classList.remove('visible');
+                }, 900);
+            }
+        });
+
+        flippingPage18.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (page17Flipped && !page18Flipped) {
+                page18Flipped = true;
+                updateButtons();
+                flippingPage18.style.zIndex = '200';
+                flippingPage18.classList.add('flipped');
+            } else if (page18Flipped) {
+                page18Flipped = false;
+                updateButtons();
+                flippingPage18.classList.remove('flipped');
+                setTimeout(() => {
+                    flippingPage18.style.zIndex = '-7';
+                }, 900);
+            }
+        });
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') {
+                if (!nextBtn.disabled) {
+                    nextBtn.click();
+                }
+            } else if (e.key === 'ArrowLeft') {
+                if (!prevBtn.disabled) {
+                    prevBtn.click();
+                }
+            }
+        });
+
+        updateButtons();
+
+        // Touch/swipe support for mobile
+        let touchStartX = 0;
+        let touchEndX = 0;
+        
+        document.addEventListener('touchstart', (e) => {
+            touchStartX = e.changedTouches[0].screenX;
+        });
+        
+        document.addEventListener('touchend', (e) => {
+            touchEndX = e.changedTouches[0].screenX;
+            handleSwipe();
+        });
+        
+        function handleSwipe() {
+            const swipeThreshold = 50;
+            const diff = touchStartX - touchEndX;
+            
+            if (Math.abs(diff) > swipeThreshold) {
+                if (diff > 0) {
+                    if (!nextBtn.disabled) {
+                        nextBtn.click();
+                    }
+                } else {
+                    if (!prevBtn.disabled) {
+                        prevBtn.click();
+                    }
+                }
+            }
+        }
+    </script>
+</body>
+</html>
